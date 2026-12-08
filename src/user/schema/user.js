@@ -345,6 +345,9 @@ const googleAuthUserSchema = z.discriminatedUnion(
       idToken: z.string().min(20),
       action: z.literal('register'),
       nombre: z.string().trim().max(50).optional(),
+      // Datos de perfil opcionales; no forman parte de la identidad autenticada.
+      givenName: z.string().trim().max(50).nullable().optional(),
+      familyName: z.string().trim().max(50).nullable().optional(),
       documentoLegalIds: registrationLegalDocumentIdsRequired
     }).strict()
   ]

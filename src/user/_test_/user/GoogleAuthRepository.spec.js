@@ -93,12 +93,39 @@ describe('UserRepository Google', () => {
       /RETURNING usuario_id/i
     );
 
+    expect(sql).toMatch(/VALUES \( \$1, \$2, \$3, \$4, 'PER', NULL, 'i', LOWER\(\$5\), \$6, 7, 1 \)/i);
+
     expect(params).toEqual([
       'Ana',
       'María',
+      null,
+      null,
       'ana@example.com',
       firebaseUid
     ]);
+  });
+
+  test.each([
+    ['Asdrubal David', 'Oviedo Oviedo', ['Asdrubal', 'David', 'Oviedo', 'Oviedo']],
+    ['Juan Carlos', 'De la Cruz', ['Juan', 'Carlos', 'De la Cruz', null]],
+    ['María José', 'García', ['María', 'José', 'García', null]],
+    ['María del Carmen', 'García López', ['María', 'del Carmen', 'García', 'López']],
+    ['Ana', null, ['Ana', null, null, null]],
+    ['  Ana   María ', ' Del   Río ', ['Ana', 'María', 'Del Río', null]],
+    ['Asdrubal', 'Oviedo', ['Asdrubal', null, 'Oviedo', null]]
+  ])('registerGoogle: grupos %s / %s', async (givenName, familyName, expected) => {
+    UserModel.create.mockResolvedValue([{ usuario_id: 2 }]);
+    await repo.registerGoogle({ nombre: 'Fallback', givenName, familyName,
+      email: 'ana@example.com', firebaseUid });
+    expect(UserModel.create.mock.calls[0][0].params).toEqual([
+      ...expected, 'ana@example.com', firebaseUid
+    ]);
+  });
+
+  test('registerGoogle: rechaza campos demasiado largos sin insertar', async () => {
+    await expect(repo.registerGoogle({ nombre: 'Ana', givenName: 'a'.repeat(26),
+      email: 'ana@example.com', firebaseUid })).rejects.toMatchObject({ statusCode: 400 });
+    expect(UserModel.create).not.toHaveBeenCalled();
   });
 
   test('registerGoogle: duplicado devuelve array vacío', async () => {
@@ -145,17 +172,19 @@ describe('UserRepository Google', () => {
 
     expect(params).toEqual([
       'Ana',
-      '',
+      null,
+      null,
+      null,
       'ana@example.com',
       originalUid
     ]);
 
     expect(sql).toContain(
-      'LOWER($3), $4'
+      'LOWER($5), $6'
     );
 
     expect(sql).not.toMatch(
-      /(?:LOWER|UPPER)\s*\(\s*\$4\s*\)/i
+      /(?:LOWER|UPPER)\s*\(\s*\$6\s*\)/i
     );
   });
 
@@ -186,6 +215,8 @@ describe('UserRepository Google', () => {
         params: [
           'Ana',
           'María',
+          null,
+          null,
           'ana@example.com',
           firebaseUid
         ],
@@ -220,7 +251,9 @@ describe('UserRepository Google', () => {
         query: expect.any(String),
         params: [
           'Ana',
-          '',
+          null,
+          null,
+          null,
           'ana@example.com',
           firebaseUid
         ],

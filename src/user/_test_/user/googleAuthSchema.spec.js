@@ -90,6 +90,8 @@ describe('Esquema google-auth', () => {
     });
 
     test.each([
+      ['givenName', 'Ana'],
+      ['familyName', 'García'],
       ['documentoLegalIds', [1, 2]],
       ['firebaseUid', 'FirebaseUidTest123'],
       ['firebase_uid', 'FirebaseUidTest123'],
@@ -184,6 +186,31 @@ describe('Esquema google-auth', () => {
       expect(result.success).toBe(true);
 
       expect(result.data.nombre).toBe(nombre);
+    });
+
+    test('acepta nombres y apellidos diferenciados', () => {
+      const result = validateGoogleAuthUser({
+        ...registerBody,
+        givenName: '  María José  ',
+        familyName: '  De la Cruz  '
+      });
+      expect(result.success).toBe(true);
+      expect(result.data.givenName).toBe('María José');
+      expect(result.data.familyName).toBe('De la Cruz');
+    });
+
+    test.each(['givenName', 'familyName'])('acepta %s nulo', field => {
+      expect(validateGoogleAuthUser({
+        ...registerBody, [field]: null
+      }).success).toBe(true);
+    });
+
+    test.each(['givenName', 'familyName'])('rechaza %s inválido', field => {
+      for (const value of [123, {}, 'a'.repeat(51)]) {
+        expect(validateGoogleAuthUser({
+          ...registerBody, [field]: value
+        }).success).toBe(false);
+      }
     });
 
     test('rechaza el registro sin documentos legales', () => {

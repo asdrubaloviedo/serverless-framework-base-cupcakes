@@ -14,6 +14,8 @@ class GoogleAuthDatabase {
         email,
         firebaseUid,
         nombre,
+        givenName,
+        familyName,
         documentoLegalIds
     }) {
 
@@ -68,6 +70,8 @@ class GoogleAuthDatabase {
                 // Registra al usuario junto con su UID de Firebase.
                 const rows = await repo.registerGoogle({
                     nombre,
+                    ...(givenName !== undefined ? { givenName } : {}),
+                    ...(familyName !== undefined ? { familyName } : {}),
                     email,
                     firebaseUid,
                     transaction

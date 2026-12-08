@@ -30,6 +30,13 @@ describe('UserRepository', () => {
     });
   });
 
+  test('create registra edad NULL cuando se desconoce', async () => {
+    const repo = new UserRepository();
+    await repo.create({ nombre: 'Ana', email: 'ana@example.com', firebaseUid: 'TestUidABC' });
+    const { query } = UserModel.create.mock.calls[0][0];
+    expect(query.replace(/\s+/g, ' ')).toContain("UPPER($3), NULL, 'i', LOWER($4), $5, 7, 1");
+  });
+
   test('create con solo un nombre deja segundo nombre vacío', async () => {
     const repo = new UserRepository();
 

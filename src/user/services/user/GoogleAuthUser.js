@@ -13,6 +13,8 @@ class GoogleAuthUser {
         idToken,
         action,
         nombre,
+        givenName,
+        familyName,
         documentoLegalIds
     }) {
 
@@ -129,6 +131,10 @@ class GoogleAuthUser {
                 decoded.name ||
                 email.split('@')[0]
             ).trim();
+
+            // Datos opcionales del perfil; no determinan la identidad autenticada.
+            if (givenName !== undefined) params.givenName = givenName;
+            if (familyName !== undefined) params.familyName = familyName;
 
             // Documentos legales aceptados durante el registro.
             params.documentoLegalIds = documentoLegalIds;

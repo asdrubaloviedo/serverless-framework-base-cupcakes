@@ -64,6 +64,10 @@ const internalSchema = z.discriminatedUnion(
                 .trim()
                 .min(1),
 
+            // Datos de perfil opcionales del registro Google.
+            givenName: z.string().trim().max(50).nullable().optional(),
+            familyName: z.string().trim().max(50).nullable().optional(),
+
             documentoLegalIds: z.array(
                 z.number()
                     .int()

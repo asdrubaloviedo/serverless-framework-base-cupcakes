@@ -709,3 +709,25 @@ describe('GoogleAuthDatabase', () => {
         });
     });
 });
+
+
+describe('Transmisión de datos diferenciados al repositorio', () => {
+    test.each([
+        ['Ana María', 'De la Cruz'],
+        ['Ana', null],
+        [null, 'López']
+    ])('conserva datos de registro: %s / %s', async (givenName, familyName) => {
+        await GoogleAuthDatabase.execute({ ...registerParams, givenName, familyName });
+        expect(registerGoogle).toHaveBeenCalledWith({
+            nombre: 'Ana López', email, firebaseUid, transaction, givenName, familyName
+        });
+        expect(LegalAcceptanceService.registerInitialAcceptances).toHaveBeenCalledWith({
+            usuarioId: 42, documentoLegalIds, metodoAceptacion: 'google', transaction
+        });
+    });
+    test('login no modifica el perfil', async () => {
+        await GoogleAuthDatabase.execute({ ...loginParams, givenName: 'Ana', familyName: 'López' });
+        expect(registerGoogle).not.toHaveBeenCalled();
+        expect(db.tx).not.toHaveBeenCalled();
+    });
+});

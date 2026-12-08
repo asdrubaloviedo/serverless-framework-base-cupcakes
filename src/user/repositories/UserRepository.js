@@ -52,7 +52,7 @@ class UserRepository {
                 )
                 VALUES (
                     $1, $2, 'indefinido', 'indefinido',
-                    UPPER($3), 1, 'i', LOWER($4), $5, 7, 1
+                    UPPER($3), NULL, 'i', LOWER($4), $5, 7, 1
                 )
                 ON CONFLICT DO NOTHING
                 RETURNING usuario_id;
@@ -73,16 +73,45 @@ class UserRepository {
         });
     }
 
+    // Separa los grupos de Google sin mezclar nombres con apellidos.
+    // Las partículas de apellidos son una heurística, no una identificación legal.
+    splitGoogleName({ nombre, givenName, familyName }) {
+        const normalize = (value) => String(value ?? '').trim().replace(/\s+/g, ' ');
+        const names = normalize(givenName) || normalize(nombre);
+        const surnames = normalize(familyName);
+        const [first = '', ...rest] = names.split(' ');
+        const words = surnames ? surnames.split(' ') : [];
+        const particles = new Set(['de', 'del', 'la', 'las', 'los']);
+        let boundary = words.length ? 1 : 0;
+        while (boundary < words.length && particles.has(words[boundary - 1].toLowerCase())) {
+            boundary++;
+        }
+        const result = {
+            primerNombre: first,
+            segundoNombre: rest.join(' ') || null,
+            primerApellido: words.slice(0, boundary).join(' ') || null,
+            segundoApellido: words.slice(boundary).join(' ') || null
+        };
+        // No truncar ni perder información silenciosamente.
+        if (!first || Object.values(result).some(value => value !== null && [...value].length > 25)) {
+            throw { statusCode: 400, message: 'Los nombres y apellidos deben ajustarse a 25 caracteres por campo' };
+        }
+        return result;
+    }
+
     // Registra exclusivamente usuarios nuevos de Google.
     // Las restricciones UNIQUE sobre email y firebase_uid
     // evitan registros duplicados.
     async registerGoogle({
         nombre,
+        givenName,
+        familyName,
         email,
         firebaseUid,
         transaction
     }) {
-        const { primerNombre, segundoNombre } = this.splitName(nombre);
+        const { primerNombre, segundoNombre, primerApellido, segundoApellido } =
+            this.splitGoogleName({ nombre, givenName, familyName });
 
         const query = `
             INSERT INTO usuarios (
@@ -99,8 +128,8 @@ class UserRepository {
                 estado_id
             )
             VALUES (
-                $1, $2, 'indefinido', 'indefinido',
-                'PER', 1, 'i', LOWER($3), $4, 7, 1
+                $1, $2, $3, $4,
+                'PER', NULL, 'i', LOWER($5), $6, 7, 1
             )
             ON CONFLICT DO NOTHING
             RETURNING usuario_id;
@@ -109,6 +138,8 @@ class UserRepository {
         const params = [
             primerNombre,
             segundoNombre,
+            primerApellido,
+            segundoApellido,
             email,
             firebaseUid
         ];

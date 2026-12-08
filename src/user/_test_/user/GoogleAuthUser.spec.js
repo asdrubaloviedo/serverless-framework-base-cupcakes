@@ -679,3 +679,24 @@ describe('GoogleAuthUser', () => {
         });
     });
 });
+
+
+describe('Datos diferenciados del perfil Google', () => {
+    test.each([
+        ['Ana María', 'De la Cruz'],
+        ['Ana', null],
+        [null, 'López']
+    ])('transmite los datos de registro: %s / %s', async (givenName, familyName) => {
+        await GoogleAuthUser.execute({ ...registerParams, givenName, familyName });
+        expect(GoogleAuthLambdaService.execute).toHaveBeenCalledWith({
+            action: 'register', email: 'user@example.com', firebaseUid,
+            nombre: 'Nombre Google', documentoLegalIds, givenName, familyName
+        });
+    });
+    test('no transmite datos de perfil durante login', async () => {
+        await GoogleAuthUser.execute({ ...loginParams, givenName: 'Ana', familyName: 'López' });
+        expect(GoogleAuthLambdaService.execute).toHaveBeenCalledWith({
+            action: 'login', email: 'user@example.com', firebaseUid
+        });
+    });
+});
