@@ -1531,6 +1531,14 @@ describe('User handler', () => {
 
     describe('PATCH /actualizar-usuario', () => {
 
+        test('acepta actualizar únicamente el avatar', async () => {
+            const body = { email: validProfile.email, avatarId: 2 };
+            const response = await request('PATCH', PATHS.updateUser, body);
+            expectSuccess(response, { success: true });
+            expectOnlyController('updateOneUser', body);
+        });
+
+
         test('normaliza el nombre, correo e identificador del avatar', async () => {
 
             const response = await request(
@@ -1602,8 +1610,6 @@ describe('User handler', () => {
 
 
         test.each([
-
-            ['undefined', undefined],
 
             ['null', null],
 

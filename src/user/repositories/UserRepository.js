@@ -252,6 +252,16 @@ class UserRepository {
 
     // Actualiza el nombre y avatar del usuario.
     async update({ nombre, email, avatarId }) {
+        // Si solo cambia el avatar, no escribir ningún campo del nombre.
+        if (nombre === undefined) {
+            const query = `
+                UPDATE usuarios
+                SET avatar_id = $1
+                WHERE email = LOWER($2)
+            `;
+            return UserModel.update({ query, params: [avatarId, email] });
+        }
+
         const { primerNombre, segundoNombre } = this.splitName(nombre);
 
         const query =

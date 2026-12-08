@@ -221,7 +221,7 @@ const createUserSchema = z.object({
  * =========================================================
  *
  * Para actualizar el perfil necesitamos:
- * - nombre
+ * - nombre (opcional; si se omite, se conserva)
  * - email
  * - avatarId
  *
@@ -230,7 +230,7 @@ const createUserSchema = z.object({
  * la tabla avatares.
  */
 const updateUserSchema = z.object({
-  nombre: nameRequired,
+  nombre: nameRequired.optional(),
   email: emailRequired,
   avatarId: idRequired('avatarId')
 }).strict();

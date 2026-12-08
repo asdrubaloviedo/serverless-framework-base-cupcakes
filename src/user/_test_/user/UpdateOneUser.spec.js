@@ -71,6 +71,15 @@ describe('UpdateOneUser Service', () => {
   });
 
 
+  test('permite actualizar el avatar sin enviar nombre', async () => {
+    const email = 'user@example.com';
+    __mocks__.mockUpdate.mockResolvedValueOnce(undefined);
+    __mocks__.mockGetCreated.mockResolvedValueOnce([{ email, avatar_id: 5 }]);
+    const result = await UpdateOneUser.execute({ email, avatarId: 5 });
+    expect(__mocks__.mockUpdate).toHaveBeenCalledWith({ nombre: undefined, email, avatarId: 5 });
+    expect(result).toEqual([{ email, avatar_id: 5 }]);
+  });
+
   test('retorna null si el usuario no existe', async () => {
 
     __mocks__.mockGetCreated.mockResolvedValue([]);

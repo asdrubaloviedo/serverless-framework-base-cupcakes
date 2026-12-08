@@ -163,6 +163,16 @@ describe('UserRepository', () => {
     ]);
   });
 
+  test('update conserva los nombres cuando solo se envía avatar', async () => {
+    const repo = new UserRepository();
+    await repo.update({ email: 'user@example.com', avatarId: 5 });
+    expect(UserModel.update).toHaveBeenCalledTimes(1);
+    const { query, params } = UserModel.update.mock.calls[0][0];
+    expect(query).toMatch(/SET\s+avatar_id = \$1\s+WHERE email = LOWER\(\$2\)/);
+    expect(query).not.toMatch(/primer_nombre|segundo_nombre|primer_apellido|segundo_apellido|edad/);
+    expect(params).toEqual([5, 'user@example.com']);
+  });
+
   test('updatePreferences actualiza todas las preferencias del usuario', async () => {
     const repo = new UserRepository();
 
